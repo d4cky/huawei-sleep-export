@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+*.csv
+*.db
+*.sqlite*
+backup/
+.DS_Store
