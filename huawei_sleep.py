@@ -127,6 +127,25 @@ def matches_huawei(night):
     return all(ours[stage] == (total or 0) for stage, total in night["huawei_totals"].items())
 
 
+def load_nights(folder=FINDER_BACKUPS):
+    try:
+        backup = latest_backup(folder)
+    except PermissionError:
+        sys.exit("macOS blocked the backup folder. Give your terminal Full Disk Access and try again.")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        db_path = Path(tmp) / "wear_14.db"
+        copy_sleep_db(backup, db_path)
+        db = sqlite3.connect(db_path)
+        all_nights = read_nights(db)
+        db.close()
+
+    nights = [n for n in all_nights if n["segments"]]
+    if len(nights) < len(all_nights):
+        print(f"{len(all_nights) - len(nights)} nights skipped, Huawei only kept their totals")
+    return nights
+
+
 def write_csv(nights, out):
     writer = csv.writer(out)
     writer.writerow(["date", "start", "end", "stage", "minutes"])
@@ -150,21 +169,7 @@ def main():
                         help="compare with the nightly totals Huawei stores, write nothing")
     args = parser.parse_args()
 
-    try:
-        backup = latest_backup(args.backup)
-    except PermissionError:
-        sys.exit("macOS blocked the backup folder. Give your terminal Full Disk Access and try again.")
-
-    with tempfile.TemporaryDirectory() as tmp:
-        db_path = Path(tmp) / "wear_14.db"
-        copy_sleep_db(backup, db_path)
-        db = sqlite3.connect(db_path)
-        all_nights = read_nights(db)
-        db.close()
-
-    nights = [n for n in all_nights if n["segments"]]
-    if len(nights) < len(all_nights):
-        print(f"{len(all_nights) - len(nights)} nights skipped, Huawei only kept their totals")
+    nights = load_nights(args.backup)
 
     if args.check:
         wrong = [n["date"] for n in nights if not matches_huawei(n)]
