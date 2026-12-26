@@ -2,7 +2,7 @@
 
 whoop is cool. paying a subscription so a band can tell me how i slept, not so much.
 
-and i already had a huawei band 7 on my wrist. it tracks deep, light and rem just fine, i just couldn't get it out minute by minute. buying a new gadget to replace one that already works felt dumb. so i did the nerdy thing and went digging instead.
+and i already had a huawei band 7 on my wrist. it tracks deep, light and rem just fine, i just had no way to get it out minute by minute when i started. buying a new gadget to replace one that already works felt dumb. so i did the nerdy thing and went digging instead.
 
 turns out it's all in a normal iphone backup, every single minute. this script reads it and gives you a csv. runs on your own mac, nothing gets uploaded.
 
@@ -42,10 +42,20 @@ python3 huawei_sleep.py --check
 
 on my data it's 141 out of 141 nights, same to the minute. another 64 nights only have totals and no minutes, so those get skipped.
 
+## wait, doesn't it sync now?
+
+kinda, yeah. in december 2026 sleep stages from huawei health started showing up in my apple health. so check there first (health > sleep > show all data). if your nights are there with stages, you might not need this.
+
+still useful if:
+
+- you want the old nights that never made it to apple health
+- you want one plain csv, not apple's giant xml export
+- you want to check huawei's numbers yourself
+
 ## why bother
 
 - **it's your sleep.** you wore the band all night, you should get to keep the numbers
-- **old gadgets are fine.** a band from 2022 doesn't belong in a drawer just because its app won't share
+- **old gadgets are fine.** a band from 2022 doesn't belong in a drawer just because getting the data out is annoying
 - **no subscription, no account, no cloud.** one python file you can read in ten minutes
 
 got a huawei band and an iphone? try it and tell me if `--check` matches. even "it broke" helps, that's how it gets to work on more than just my band.
