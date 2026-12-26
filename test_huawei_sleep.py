@@ -7,12 +7,12 @@ import pytest
 
 import huawei_sleep as hs
 
-FELL_ASLEEP = 1767193200  # 2025-12-31 22:00 in UTC+7
+FELL_ASLEEP = 1767193200  # 31 dec 2025, 22:00 in hanoi
 FILE_ID = "ab12cd"
 
 
 def make_backup(folder, minutes, totals=(3, 2, 2, 1), offset="+0700"):
-    """A tiny fake backup. minutes = the stage code of each minute of the night."""
+    """tiny fake iphone backup. minutes = one stage code per minute"""
     (folder / FILE_ID[:2]).mkdir(parents=True)
     (folder / "Manifest.plist").write_bytes(plistlib.dumps({"IsEncrypted": False}))
     manifest = sqlite3.connect(folder / "Manifest.db")
@@ -24,7 +24,7 @@ def make_backup(folder, minutes, totals=(3, 2, 2, 1), offset="+0700"):
     db = sqlite3.connect(folder / FILE_ID[:2] / FILE_ID)
     day_columns = ("TimeStamp, FallAsleepTime, WakeUpTime, TimeZone, "
                    "DeepSleepTime, LightSleepTime, SleepDreamTime, AwakeSleepTime")
-    for user in ("111", "222"):  # 111 is an old account with no data
+    for user in ("111", "222"):  # 111 is empty on purpose
         db.execute(f"CREATE TABLE m_14_FineSleepDayMergeTable_{user} ({day_columns})")
         db.execute(f"CREATE TABLE m_14_FineSleepMergeTable_{user} (TimeStamp, EndTime, SportType)")
     db.execute("INSERT INTO m_14_FineSleepDayMergeTable_222 VALUES (?, ?, ?, ?, ?, ?, ?, ?)",

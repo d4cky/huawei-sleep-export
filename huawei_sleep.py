@@ -1,7 +1,7 @@
-"""Export Huawei Health sleep stages from an iPhone backup to CSV.
+"""pull your sleep stages out of huawei health, no band hacking needed
 
-Huawei Health only shares total sleep time with Apple Health. The stages never leave
-the app, but they are sitting in a SQLite file inside a normal iPhone backup.
+the app keeps every minute of your sleep in a sqlite file, and that file is
+sitting in your iphone backup. so just read it from there.
 """
 import argparse
 import csv
@@ -18,8 +18,8 @@ FINDER_BACKUPS = Path.home() / "Library/Application Support/MobileSync/Backup"
 DOMAIN = "AppDomain-com.huawei.global.health"
 DB_FILE = "Documents/wear_14.db"
 
-# A few other codes turn up (2, 22107). I could not work out what they mean, so they are skipped.
-# Totals still match Huawei's without them.
+# there's also 2 (naps i think) and 22107 (no clue lol)
+# totals match without them so whatever, skip
 STAGES = {1: "awake", 3: "light", 4: "rem", 5: "deep"}
 
 
@@ -56,7 +56,7 @@ def copy_sleep_db(backup, target):
 
 
 def find_user(db):
-    # Table names end with the Huawei account id. Old accounts leave empty tables behind.
+    # table names end with your account id. there can be empty ones too, so grab the one with data
     prefix = "m_14_FineSleepDayMergeTable_"
     tables = db.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
     for (name,) in tables:
@@ -66,7 +66,7 @@ def find_user(db):
 
 
 def parse_offset(text):
-    # "+0700" -> UTC+7
+    # "+0700" -> utc+7
     try:
         minutes = int(text[1:3]) * 60 + int(text[3:5])
     except (TypeError, ValueError):
@@ -90,7 +90,7 @@ def read_nights(db):
             WHERE TimeStamp >= ? AND EndTime <= ? ORDER BY TimeStamp''', (asleep, awake))
         day = str(day)
         nights.append({
-            "date": f"{day[:4]}-{day[4:6]}-{day[6:8]}",  # the day you woke up
+            "date": f"{day[:4]}-{day[4:6]}-{day[6:8]}",  # day you woke up, not the day you fell asleep
             "tz": parse_offset(offset),
             "segments": merge_minutes(minutes),
             "huawei_totals": dict(zip(["deep", "light", "rem", "awake"], totals)),
@@ -99,12 +99,12 @@ def read_nights(db):
 
 
 def merge_minutes(rows):
-    """One row per minute in, one row per continuous stage out."""
+    """3 3 3 5 5 -> light 3 min, deep 2 min"""
     segments = []
     last_start = None
     for start, end, kind in rows:
         stage = STAGES.get(kind)
-        # the same minute can be stored twice, once from the band and once merged
+        # some minutes are saved twice, don't count them twice
         if stage is None or end <= start or start == last_start:
             continue
         last_start = start
